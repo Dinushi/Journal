@@ -12,34 +12,6 @@
 
 Our framework is meant to run as an on-device process, sitting low enough in the system stack that spatial data is filtered before it ever reaches a third-party application through the device's normal APIs. It works in two phases: \emph{Enrolment}, where the owner of a space registers perceptual signatures for the objects they want protected, and \emph{Runtime}, where guest devices re-identify those objects and apply the appropriate privacy measure.
 
-
-\vspace{-2ex}
-\section{Methodology}
-\label{sec:methodology}
-
-\begin{figure*}[t]
-    \centering
-    \begin{subfigure}[b]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{images/Enrolment1.pdf}
-        % \caption{Left Image}
-        \label{fig:enrolment}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{images/Runtime2.pdf}
-        % \caption{Right Image}
-        \label{fig: runtime}
-    \end{subfigure}
-    \vspace{-5ex}
-    \caption{Proposed Privacy-Preserving Framework}
-    \vspace{-2ex}
-    \label{fig:privacy_preserve_framework}
-\end{figure*}
-\subsection{Enrolment}
-\label{sec:enrolment}
-
 Enrolment is something the space's owner does once, to protect whichever objects they consider sensitive.
 
 \begin{enumerate}
