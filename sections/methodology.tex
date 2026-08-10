@@ -5,16 +5,6 @@ A good perceptual signature for a 3D point cloud needs to compress an object's s
 
 The perceptual signature in our workshop paper was derived using GASD global descriptor hashed into a compact binary vector with Locality-Sensitive Hashing (Section~\ref{sec:lsh}). That earlier evaluation focused on resolution changes and sensor noise. Here we extend the signature to also handle other variations in how spatial data gets captured, particularly partial visibility. We bring in a local descriptor alongside GASD. We fuse FPFH (local) with GASD (global) into a hybrid signature. We evaluate both the LSH-hashed version of this signature, compared with Hamming distance, and a non-hashed version compared directly as a probability distribution, to see how the two designs trade off against each other.
 
-Figure~\ref{fig:signature-pipeline} shows the base signature generation pipeline that the rest of this section builds on: a descriptor is extracted from the object's point cloud and hashed into a compact binary signature. The local descriptor, the hybrid fusion, and the partial-view handling described below all extend this same underlying pipeline.
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.85\linewidth]{images/signature_generation_pipeline.png}
-  \caption{Perceptual signature generation pipeline: a descriptor is extracted from the object's 3D point cloud to produce a high-dimensional feature vector, which is then hashed into a compact binary signature via LSH. Reproduced from our prior work.}
-  \Description{A pipeline diagram showing a 3D object point cloud being processed by a descriptor extraction step to produce a high-dimensional feature vector, which is then passed through LSH hashing to produce a compact binary vector.}
-  \label{fig:signature-pipeline}
-\end{figure}
-
 \subsection{Global Geometric Feature Extraction (GASD)}
 \label{sec:gasd}
 
