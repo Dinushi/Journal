@@ -1,0 +1,6 @@
+\section{Privacy Threat Model}
+\label{sec:threatmodel}
+
+On current XR platforms, any application granted spatial-data access can use the device's captured spatial maps to place and render virtual content. The threat we're concerned with is an application -- malicious or simply compromised -- that uses this same access to infer sensitive attributes about objects in a user's physical space, or to re-identify a specific private object across sessions. It does not need camera access or prior knowledge of the space to do this; the spatial data on its own, potentially combined with public datasets or device metadata, is enough.
+
+Our framework's answer to this is to enforce filtering at the device's system level rather than trusting applications to behave. Private objects are removed from the spatial map before it is exposed to \emph{any} application -- benign or otherwise -- so an adversarial application never sees the raw data in the first place. In other words, we assume adversarial applications exist and design around that assumption; enforcement happens inside the device's trusted execution path, not inside the applications the platform's own coarse permission model would otherwise have to trust (Section~\ref{sec:background-limitations}).
