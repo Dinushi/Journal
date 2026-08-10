@@ -20,8 +20,8 @@ XR devices have moved quickly from bulky, occasionally-worn headsets toward glas
     Sensors for spatial mapping & 2 RGB colour cameras (18 PPD) and depth projector & 1-MP time-of-flight (ToF) depth sensor, 8-MP stills, 1080p30 video & LiDAR scanner, 12 MP TrueDepth camera & 50 MP Octa PD Quad Bayer, 12 MP ultrawide, 48 MP Quad Bayer PD telephoto & 4 monochrome global-shutter SLAM cameras (120 dB HDR), 12 MP RGB camera, 2 eye-tracking cameras~\cite{MetaAria2025} \\
     Field of view & 110\textdegree\ horizontal, 96\textdegree\ vertical & 96.1\textdegree\ diagonal & --- & --- & 80\textdegree\ stereo overlap between SLAM cameras~\cite{MetaAria2025} \\
     Processor & Snapdragon XR2 Gen 2 & Snapdragon 850 + custom HPU & A17 Pro, 16-core Neural Engine & Google Tensor G2, Titan M2 coprocessor & Custom low-power co-processor for on-device machine perception~\cite{MetaAria2025} \\
-    Scene understanding & Passthrough support during VR & AI-based object tracking (e.g., Vuforia + Unity) & ARKit real-time object tracking and occlusion & ARCore real-time object tracking and occlusion & On-device visual-inertial odometry (6DoF tracking), 3D hand tracking, real-time eye tracking (gaze, blink, pupil)~\cite{MetaAria2025} \\
-    Spatial data shared with apps & Scene data, mesh data, depth data & 3D mesh, semantic labels for planar surfaces & Depth data & 3D point data from visual SLAM (ARCore) & SLAM frames and derived 3D point clouds streamed to a local PC or to cloud-based Perception Services APIs, alongside eye-gaze and hand-joint data~\cite{MetaAria2025} \\
+    Scene understanding & Passthrough support during VR & AI-based object tracking (e.g., Vuforia + Unity) & ARKit real-time object tracking and occlusion & ARCore real-time object tracking and occlusion & On-device visual-inertial odometry (6DoF tracking)~\cite{MetaAria2025} \\
+    Spatial data shared with apps & Scene data, mesh data, depth data & 3D mesh, semantic labels for planar surfaces & Depth data & 3D point data from visual SLAM (ARCore) & SLAM frames and MPS-derived 3D point clouds~\cite{MetaAria2025} \\
     \bottomrule
   \end{tabular}%
   }
