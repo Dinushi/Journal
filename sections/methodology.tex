@@ -70,7 +70,7 @@ Rather than enrol a single signature per private object, we additionally generat
 
 At runtime, the framework checks whether an object's extracted point cloud looks incomplete, based on a low point count or a large gap relative to what is typical for its detected object class. If it does, the framework runs it through a lightweight point cloud completion model deployed on-device, which reconstructs a full-resolution estimate from the partial input. A signature is then computed for this reconstruction using the same pipeline as the enrolled signatures. This gives the matching step two views of the same object to work with: the signature of the raw partial observation, and the signature of its on-device reconstruction.
 
-The completion model's exact specification is still being finalised. \textcolor{red}{\textbf{[PLACEHOLDER: describe the completion model architecture, training data, output format, and on-device inference cost once these are decided.]}} At minimum, the model needs to take a partial point cloud as input and output a fixed-resolution reconstruction that can be passed through the same descriptor pipeline as the enrolled signatures (Sections~\ref{sec:gasd}--\ref{sec:fusion}), so its output format is already constrained by the rest of the pipeline even though its internal design is not yet fixed. Section~\ref{sec:efficiency} discusses what this choice is likely to cost in latency and memory once it is made.
+\textcolor{red}{\textbf{[TODO: Yanlong's help to explain the completion model architecture, training data, output format, and on-device inference cost may be.]}}
 
 \subsubsection{Combined Multi-Term Matching Score.}
 \label{sec:combined-score}
