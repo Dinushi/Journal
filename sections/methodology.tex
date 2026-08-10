@@ -1,0 +1,93 @@
+\section{Hybrid Perceptual Signature Generation}
+\label{sec:methodology}
+
+A good perceptual signature for a 3D point cloud needs to compress an object's shape and spatial layout into something compact, while still being usable for real-time, on-device matching. Concretely, that means two properties have to hold: \emph{uniqueness}, where different objects get signatures that are clearly separable, and \emph{robustness}, where the same object seen partially, from a different angle, at a different resolution, or under sensor noise, still produces a signature close to the original.
+
+The perceptual signature in our workshop paper was derived using GASD global descriptor hashed into a compact binary vector with Locality-Sensitive Hashing (Section~\ref{sec:lsh}). That earlier evaluation focused on resolution changes and sensor noise. Here we extend the signature to also handle other variations in how spatial data gets captured, particularly partial visibility. We bring in a local descriptor alongside GASD. We fuse FPFH (local) with GASD (global) into a hybrid signature. We evaluate both the LSH-hashed version of this signature, compared with Hamming distance, and a non-hashed version compared directly as a probability distribution, to see how the two designs trade off against each other.
+
+\subsection{Global Geometric Feature Extraction (GASD)}
+\label{sec:gasd}
+
+GASD (Globally Aligned Spatial Distribution) encodes a point cloud's overall geometry by capturing how its points are spatially distributed. First, PCA gives us a canonical reference frame: the $x$- and $z$-axes align with the smallest and largest eigenvalues of the point cloud's covariance matrix, and the $y$-axis is their cross product. A bounding cube centred at the centroid is then divided into a 3D grid, and the point counts in each cell are concatenated into a histogram describing the object's spatial distribution. The result is a 512-dimensional descriptor that is robust to orientation and works well for matching objects across viewpoints.
+
+\subsection{Local Geometric Feature Extraction (FPFH)}
+\label{sec:fpfh}
+
+GASD gives us the overall shape, but nothing about local surface detail, which is where FPFH (Fast Point Feature Histograms) comes in. FPFH starts by estimating surface normals at each point via least-squares plane fitting. For each point $p_i$, the FPFH vector $f_i$ is a 33-dimensional feature made up of three sets of 11 values, corresponding to three angular relationships computed between a point and its neighbours. Each set is normalised on its own, to keep varying point density from skewing the result:
+
+\begin{equation}
+  \label{eq:fpfh-norm}
+  f_{i,j,k} = \frac{f_{i,j,k}}{\sum_{k=1}^{11} f_{i,j,k}}, \quad \text{for } j = 1, 2, 3 \text{ and } 1 \le i \le N
+\end{equation}
+
+where $f_{i,j}$ is one of the three feature subsets and $N$ is the number of points in the cloud. The normalised FPFH values across all points are then binned into a histogram with $d$ bins, giving a $d \times 33$ probability distribution. This is the local component of the signature, $S_{\text{local}}$. We picked FPFH mainly because it is cheap to compute and handles noisy, sparse point clouds reasonably well, which matters for XR spatial maps that are often incomplete or sparse to begin with (see Section~\ref{sec:background-sensing} and Section~\ref{sec:cross-device}).
+
+\subsection{Hybrid Signature Fusion}
+\label{sec:fusion}
+
+We concatenate $S_{\text{local}}$ with $S_{\text{global}}$ (the 512-dimensional GASD histogram from Section~\ref{sec:gasd}) to get a single hybrid signature $S$ for a given point cloud object. The idea is that the two descriptors cover different things. GASD summarises the pose-invariant overall shape, while FPFH picks up local surface detail that can distinguish objects with a similar silhouette but a different surface texture. Because both components are already normalised histograms, the concatenated vector is itself a valid probability distribution, which lets us compare it with standard distribution-distance metrics (Section~\ref{sec:comparison}).
+
+\subsection{Compact Binarisation via Locality-Sensitive Hashing}
+\label{sec:lsh}
+
+For cases where storage and transmission efficiency matter more than raw accuracy, either the hybrid or global-only vector can additionally be binarised with hyperplane-based Locality-Sensitive Hashing (LSH). LSH's whole point is that similar vectors are likely to land in the same hash bucket, which suits approximate nearest-neighbour search in high dimensions well. Given a descriptor $X \in \mathbb{R}^n$, we pick $m$ random hyperplanes, each with a normal vector $r_i \sim \mathcal{N}(0, I_n)$, and set the hash bit for hyperplane $i$ to $h_i(X) = 1$ if $r_i \cdot X \geq 0$ and $0$ otherwise. Concatenating the $m$ bits gives a compact binary signature $h(X) \in \{0,1\}^m$. Under this construction, the probability that two vectors share a hash bit on a given hyperplane relates directly to the angle $\theta$ between them:
+
+\begin{equation}
+  \label{eq:lsh-prob}
+  P[h_i(X) = h_i(Y)] = 1 - \frac{\theta}{\pi}
+\end{equation}
+
+which is what preserves angular locality in the binary code.
+
+\subsection{Signature Comparison Criteria}
+\label{sec:comparison}
+
+We use two different comparison strategies depending on which signature variant is in play.
+
+\paragraph{Hamming distance (LSH-hashed signatures).} For LSH-hashed binary signatures $s_1, s_2 \in \{0,1\}^m$, dissimilarity is just Hamming distance:
+
+\begin{equation}
+  \label{eq:hamming}
+  d_H(s_1, s_2) = \sum_i \mathbb{1}\left[s_1^{(i)} \ne s_2^{(i)}\right]
+\end{equation}
+
+We use this comparison for the GASD+LSH signatures evaluated in Sections~\ref{sec:threshold-selection}--\ref{sec:aria-pilots}.
+
+\paragraph{Probability-distance metrics (non-hashed hybrid signatures).} Since the non-hashed hybrid signature is itself a distribution (Section~\ref{sec:fusion}), we additionally evaluate Jensen--Shannon divergence, Hellinger distance, Total Variation distance, and Cosine distance. For each metric we determine an empirical threshold $T$ by looking at how distance scores are distributed across ModelNet40 objects (Section~\ref{sec:uniqueness-robustness}).
+
+\subsection{Partial-View-Aware Signature Matching via On-Device Point Cloud Completion}
+\label{sec:partial-view}
+
+One limitation carried over from previous work, which we explicitly flagged as future work is that both enrollment and runtime assumes a complete 360\textdegree{} scan of every private object. That assumption rarely holds in practice. A guest device might only see part of an object because something else is in the way, its scanning trajectory is constrained, or it simply doesn't linger long enough. A signature built from a partial point cloud might looks different from the enrolled full-view signature resulting missing private objects at query time. This section extends our signature generation process to explicitly treat partial visible point cloud object captures.
+
+\subsubsection{Partial-View-Augmented Enrolment.}
+\label{sec:partial-enrolment}
+
+Rather than enrol a single signature per private object, we additionally generate a fixed number of synthetic partial views at enrolment time. Starting from the full-view point cloud (Section~\ref{sec:enrolment}), we synthesise $K=8$ partial views by placing a virtual camera at eight locations around the object. At each location, only the points that fall within a constrained camera frustum are kept, approximating what a guest device with a limited field of view might actually see from that vantage point. A signature (Sections~\ref{sec:gasd}--\ref{sec:fusion}) is computed for the full view and for each of the $K$ partial views, so every enrolled object is represented by a small set $\{S_{\text{full}}, S_{p_1}, \ldots, S_{p_K}\}$ rather than a single vector. This set replaces the single full-view signature in the private object signature store (Section~\ref{sec:enrolment}).
+
+\subsubsection{On-Device Point Cloud Completion for Partial Test Views.}
+\label{sec:completion}
+
+At runtime, the framework checks whether an object's extracted point cloud looks incomplete, based on a low point count or a large gap relative to what is typical for its detected object class. If it does, the framework runs it through a lightweight point cloud completion model deployed on-device, which reconstructs a full-resolution estimate from the partial input. A signature is then computed for this reconstruction using the same pipeline as the enrolled signatures. This gives the matching step two views of the same object to work with: the signature of the raw partial observation, and the signature of its on-device reconstruction.
+
+\textcolor{red}{\textbf{[TODO: Yanlong's help to explain the completion model architecture, training data, output format, and on-device inference cost may be.]}}
+
+\subsubsection{Combined Multi-Term Matching Score.}
+\label{sec:combined-score}
+
+Trusting the reconstructed signature on its own is risky, because completion quality isn't consistent across object geometries -- Section~\ref{sec:partial-results} shows this concretely for cars, where reconstructions can converge toward a generic, plausible-looking prototype shape rather than the actual instance, which hurts discriminability. To make the matching decision more robust to this, we combine three distance terms computed against each candidate's enrolled signature set $\{S_{\text{full}}, S_{p_1}, \ldots, S_{p_K}\}$, rather than depending on any single one:
+
+\begin{itemize}
+  \item \textbf{Partial-to-enrolled distance ($d_p$).} The raw partial test signature is compared against every signature in the candidate's set, and the minimum is kept: $d_p = \min_j \; \text{dist}(S_{\text{test-partial}}, S_j)$. This term never touches the completion model, so it's unaffected by reconstruction error.
+  \item \textbf{Reconstructed-to-enrolled-set distance ($d_r$).} The reconstructed test signature is compared against the same full candidate set: $d_r = \min_j \; \text{dist}(S_{\text{test-recon}}, S_j)$. Because the enrolled set includes partial-view signatures as well as the full view, an imperfect reconstruction can still land close to a partial-view exemplar rather than needing to match the full view exactly.
+  \item \textbf{Reconstructed-to-full distance ($d_f$).} The reconstructed test signature is compared directly against just the candidate's full-view signature: $d_f = \text{dist}(S_{\text{test-recon}}, S_{\text{full}})$. This term rewards cases where completion recovers the object's overall shape well.
+\end{itemize}
+
+The final matching score against a candidate object is a weighted average of the three:
+
+\begin{equation}
+  \label{eq:combined-score}
+  S_{\text{final}} = \frac{w_p \cdot d_p + w_r \cdot d_r + w_f \cdot d_f}{w_p + w_r + w_f}
+\end{equation}
+
+where $w_p, w_r, w_f \geq 0$. At runtime, $S_{\text{final}}$ is computed for every candidate in the enrolled private-object set, candidates are ranked by ascending $S_{\text{final}}$, and the top-ranked one is returned as the re-identification decision (flagged as private if $S_{\text{final}}$ also clears the detection threshold from Section~\ref{sec:runtime}). We weight $d_p$ most heavily ($w_p > w_r > w_f$ in our implementation), since it's the only term that doesn't pass through the completion model and so degrades gracefully even when reconstruction quality is poor for a given class; the two reconstruction-dependent terms add extra signal when completion is reliable, without the decision resting on it entirely. This combined formulation is the methodological improvement we evaluate in Section~\ref{sec:partial-results}, replacing the single reconstruction-only matching strategy we use as a baseline there.

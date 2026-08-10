@@ -1,0 +1,58 @@
+\section{Privacy-Preserving 3D Spatial Data Sharing Framework}
+\label{sec:framework}
+
+% Problem scenario: office space with a safe, owner vs. guest device sharing.
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{images/office_space_scenario5.pdf}
+  \caption{Problem scenario: an owner excludes a private object (a safe) from spatial maps shared with a guest device's applications.}
+  \Description{A diagram showing an office space containing a safe. A raw spatial map is captured, and two versions are shared: one with the owner's own applications showing the safe, and one with a guest's applications where the safe has been excluded.}
+  \label{fig:problem-scenario}
+\end{figure}
+
+Our framework is meant to run as an on-device process, sitting low enough in the system stack that spatial data is filtered before it ever reaches a third-party application through the device's normal APIs. It works in two phases: \emph{Enrolment}, where the owner of a space registers perceptual signatures for the objects they want protected, and \emph{Runtime}, where guest devices re-identify those objects and apply the appropriate privacy measure.
+
+\begin{figure*}[t]
+    \centering
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/Enrolment1.pdf}
+        \caption{Enrolment}
+        \label{fig:enrolment-diagram}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}[b]{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{images/Runtime2.pdf}
+        \caption{Runtime}
+        \label{fig:runtime-diagram}
+    \end{subfigure}
+    \vspace{-2ex}
+    \caption{Proposed Privacy-Preserving Framework}
+    \Description{Two diagrams side by side. The left diagram shows the enrolment phase: an owner captures a spatial map, selects private objects, generates perceptual signatures for them, and shares the signatures to a signature store. The right diagram shows the runtime phase: a guest device captures a spatial map, generates perceptual signatures for detected objects, compares them against the stored signatures, and applies privacy preservation to any objects identified as private before sharing data with an XR application.}
+    \label{fig:privacy_preserve_framework}
+\end{figure*}
+
+\subsection{Enrolment}
+\label{sec:enrolment}
+
+Enrolment is something the space's owner does once, to protect whichever objects they consider sensitive.
+
+\begin{enumerate}
+  \item \textbf{Capture a spatial map and detect bounding boxes.} The owner walks through the space so the device can build a detailed spatial map; the system then detects bounding boxes around all objects in it.
+  \item \textbf{Select private objects.} The owner picks which of the detected objects to protect. Right now this is manual, single-owner input; automatically suggesting likely-sensitive objects, and supporting multiple owners with overlapping or conflicting preferences, is future work.
+  \item \textbf{Generate perceptual signatures.} For each selected object, the system extracts its point cloud from the bounding box and computes a perceptual signature using the method in Section~\ref{sec:methodology}. Together, these form the space's private object signature set.
+  \item \textbf{Register and share signatures.} The signature set is indexed under a space identifier -- derived, for example, from the relative position of nearby Wi-Fi access points -- and made available read-only to guest devices in the same physical space. Longer term, we'd expect device manufacturers to build this in as a service, managing space identifiers and signatures through secure cloud storage rather than local distribution.
+\end{enumerate}
+
+\subsection{Runtime}
+\label{sec:runtime}
+
+Runtime happens whenever a guest device running our framework enters a space that has been enrolled. It downloads that space's private object signature set and re-identifies protected objects as it shares spatial data with applications.
+
+\begin{enumerate}
+  \item \textbf{Detect bounding boxes.} As the guest device builds its own spatial map, the framework detects bounding boxes for everything visible.
+  \item \textbf{Generate perceptual signatures.} Each detected object's point cloud gets a signature computed the same way as at enrolment.
+  \item \textbf{Re-identify private objects.} Each computed signature is compared against every signature in the downloaded private object set. If the distance to any stored signature falls at or below a defined threshold, the object is flagged as private.
+  \item \textbf{Apply privacy preservation.} Flagged objects get one of three treatments, depending on the owner's preference and the privacy--utility trade-off they want: \emph{exclusion} removes the object entirely from the shared map; \emph{generalisation} replaces it with a simplified plane-based approximation; \emph{data masking} substitutes a generic placeholder object to preserve scene context without exposing the real one.
+\end{enumerate}

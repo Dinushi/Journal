@@ -1,0 +1,6 @@
+\section{Privacy Threat Model}
+\label{sec:threatmodel}
+
+In current XR platforms, third-party applications are granted access to spatial maps captured by device sensors. This access lets them place and render virtual content accurately. We consider a threat model in which an adversary application tries to infer sensitive attributes or identities of private objects in a user's physical space during XR sessions. A malicious or compromised application does not need camera access or prior contextual knowledge to do this. It can still exploit the spatial data it is given, potentially combined with public datasets or device information, to re-identify objects, infer user attributes, or deduce behaviours.
+
+Our framework mitigates this risk by enforcing private object filtering at the system level of the XR device, before spatial data is exposed to any application. This ensures that all applications, benign or malicious, only receive filtered data in which sensitive objects have already been removed. In other words, the threat model assumes adversarial applications may exist. They cannot bypass our protections, because enforcement is embedded within the device's trusted execution path rather than delegated to application compliance.
