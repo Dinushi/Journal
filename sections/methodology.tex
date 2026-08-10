@@ -68,7 +68,7 @@ Rather than enrol a single signature per private object, we additionally generat
 \subsubsection{On-Device Point Cloud Completion for Partial Test Views.}
 \label{sec:completion}
 
-At runtime, if an object's extracted point cloud looks incomplete -- a low point count, or a large gap relative to what's typical for its detected object class -- the framework runs it through a lightweight point cloud completion model deployed on-device, which reconstructs a full-resolution estimate from the partial input. A signature is then computed for this reconstruction using the same pipeline as the enrolled signatures. This gives the matching step two views of the same object to work with: the signature of the raw partial observation, and the signature of its on-device reconstruction.
+At runtime, the framework checks whether an object's extracted point cloud looks incomplete, based on a low point count or a large gap relative to what is typical for its detected object class. If it does, the framework runs it through a lightweight point cloud completion model deployed on-device, which reconstructs a full-resolution estimate from the partial input. A signature is then computed for this reconstruction using the same pipeline as the enrolled signatures. This gives the matching step two views of the same object to work with: the signature of the raw partial observation, and the signature of its on-device reconstruction.
 
 \subsubsection{Combined Multi-Term Matching Score.}
 \label{sec:combined-score}
