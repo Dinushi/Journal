@@ -12,31 +12,27 @@
 
 Our framework is meant to run as an on-device process, sitting low enough in the system stack that spatial data is filtered before it ever reaches a third-party application through the device's normal APIs. It works in two phases: \emph{Enrolment}, where the owner of a space registers perceptual signatures for the objects they want protected, and \emph{Runtime}, where guest devices re-identify those objects and apply the appropriate privacy measure.
 
-
-\vspace{-2ex}
-\section{Methodology}
-\label{sec:methodology}
-
 \begin{figure*}[t]
     \centering
     \begin{subfigure}[b]{0.48\linewidth}
         \centering
         \includegraphics[width=\linewidth]{images/Enrolment1.pdf}
-        % \caption{Left Image}
-        \label{fig:enrolment}
+        \caption{Enrolment}
+        \label{fig:enrolment-diagram}
     \end{subfigure}
     \hfill
     \begin{subfigure}[b]{0.48\linewidth}
         \centering
         \includegraphics[width=\linewidth]{images/Runtime2.pdf}
-        % \caption{Right Image}
-        \label{fig: runtime}
+        \caption{Runtime}
+        \label{fig:runtime-diagram}
     \end{subfigure}
-    \vspace{-5ex}
-    \caption{Proposed Privacy-Preserving Framework}
     \vspace{-2ex}
+    \caption{Proposed Privacy-Preserving Framework}
+    \Description{Two diagrams side by side. The left diagram shows the enrolment phase: an owner captures a spatial map, selects private objects, generates perceptual signatures for them, and shares the signatures to a signature store. The right diagram shows the runtime phase: a guest device captures a spatial map, generates perceptual signatures for detected objects, compares them against the stored signatures, and applies privacy preservation to any objects identified as private before sharing data with an XR application.}
     \label{fig:privacy_preserve_framework}
 \end{figure*}
+
 \subsection{Enrolment}
 \label{sec:enrolment}
 
