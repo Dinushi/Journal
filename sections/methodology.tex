@@ -20,17 +20,17 @@ GASD gives us the overall shape, but nothing about local surface detail, which i
   f_{i,j,k} = \frac{f_{i,j,k}}{\sum_{k=1}^{11} f_{i,j,k}}, \quad \text{for } j = 1, 2, 3 \text{ and } 1 \le i \le N
 \end{equation}
 
-where $f_{i,j}$ is one of the three feature subsets and $N$ is the number of points in the cloud. The normalised FPFH values across all points are then binned into a histogram with $d$ bins, giving a $d \times 33$ probability distribution -- this is the local component of the signature, $S_{\text{local}}$. We picked FPFH mainly because it's cheap to compute and handles noisy, sparse point clouds reasonably well, which matters for XR spatial maps that are often incomplete or sparse to begin with (see Section~\ref{sec:background-sensing} and Section~\ref{sec:cross-device}).
+where $f_{i,j}$ is one of the three feature subsets and $N$ is the number of points in the cloud. The normalised FPFH values across all points are then binned into a histogram with $d$ bins, giving a $d \times 33$ probability distribution. This is the local component of the signature, $S_{\text{local}}$. We picked FPFH mainly because it is cheap to compute and handles noisy, sparse point clouds reasonably well, which matters for XR spatial maps that are often incomplete or sparse to begin with (see Section~\ref{sec:background-sensing} and Section~\ref{sec:cross-device}).
 
 \subsection{Hybrid Signature Fusion}
 \label{sec:fusion}
 
-We concatenate $S_{\text{local}}$ with $S_{\text{global}}$ (the 512-dimensional GASD histogram from Section~\ref{sec:gasd}) to get a single hybrid signature $S$ for a given point cloud object. The idea is that the two descriptors cover different things: GASD summarises the pose-invariant overall shape, while FPFH picks up local surface detail that can distinguish objects with a similar silhouette but different surface texture -- a smooth vase versus a ribbed one, say. Because both components are already normalised histograms, the concatenated vector is itself a valid probability distribution, which is what lets us compare it with standard distribution-distance metrics (Section~\ref{sec:comparison}).
+We concatenate $S_{\text{local}}$ with $S_{\text{global}}$ (the 512-dimensional GASD histogram from Section~\ref{sec:gasd}) to get a single hybrid signature $S$ for a given point cloud object. The idea is that the two descriptors cover different things. GASD summarises the pose-invariant overall shape, while FPFH picks up local surface detail that can distinguish objects with a similar silhouette but a different surface texture. Because both components are already normalised histograms, the concatenated vector is itself a valid probability distribution, which lets us compare it with standard distribution-distance metrics (Section~\ref{sec:comparison}).
 
 \subsection{Compact Binarisation via Locality-Sensitive Hashing}
 \label{sec:lsh}
 
-For cases where storage and transmission efficiency matter more than raw accuracy, either the hybrid or global-only vector can additionally be binarised with hyperplane-based Locality-Sensitive Hashing (LSH), as we did in the workshop paper. LSH's whole point is that similar vectors are likely to land in the same hash bucket, which is exactly what you want for approximate nearest-neighbour search in high dimensions. Given a descriptor $X \in \mathbb{R}^n$, we pick $m$ random hyperplanes, each with a normal vector $r_i \sim \mathcal{N}(0, I_n)$, and set the hash bit for hyperplane $i$ to $h_i(X) = 1$ if $r_i \cdot X \geq 0$ and $0$ otherwise. Concatenating the $m$ bits gives a compact binary signature $h(X) \in \{0,1\}^m$. Under this construction, the probability that two vectors share a hash bit on a given hyperplane relates directly to the angle $\theta$ between them:
+For cases where storage and transmission efficiency matter more than raw accuracy, either the hybrid or global-only vector can additionally be binarised with hyperplane-based Locality-Sensitive Hashing (LSH). LSH's whole point is that similar vectors are likely to land in the same hash bucket, which suits approximate nearest-neighbour search in high dimensions well. Given a descriptor $X \in \mathbb{R}^n$, we pick $m$ random hyperplanes, each with a normal vector $r_i \sim \mathcal{N}(0, I_n)$, and set the hash bit for hyperplane $i$ to $h_i(X) = 1$ if $r_i \cdot X \geq 0$ and $0$ otherwise. Concatenating the $m$ bits gives a compact binary signature $h(X) \in \{0,1\}^m$. Under this construction, the probability that two vectors share a hash bit on a given hyperplane relates directly to the angle $\theta$ between them:
 
 \begin{equation}
   \label{eq:lsh-prob}
@@ -51,7 +51,7 @@ We use two different comparison strategies depending on which signature variant 
   d_H(s_1, s_2) = \sum_i \mathbb{1}\left[s_1^{(i)} \ne s_2^{(i)}\right]
 \end{equation}
 
-This is what we use for the GASD+LSH signatures in Sections~\ref{sec:threshold-selection}--\ref{sec:aria-pilots}, consistent with the workshop paper.
+We use this comparison for the GASD+LSH signatures evaluated in Sections~\ref{sec:threshold-selection}--\ref{sec:aria-pilots}.
 
 \paragraph{Probability-distance metrics (non-hashed hybrid signatures).} Since the non-hashed hybrid signature is itself a distribution (Section~\ref{sec:fusion}), we additionally evaluate Jensen--Shannon divergence, Hellinger distance, Total Variation distance, and Cosine distance. For each metric we determine an empirical threshold $T$ by looking at how distance scores are distributed across ModelNet40 objects (Section~\ref{sec:uniqueness-robustness}).
 
