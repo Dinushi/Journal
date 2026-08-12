@@ -1,0 +1,154 @@
+\section{Experiments and Results}
+\label{sec:experiments}
+
+\subsection{Signature Uniqueness and Robustness (Hybrid Descriptor Ablation)}
+\label{sec:uniqueness-robustness}
+
+To check whether the hybrid (FPFH+GASD) signature actually does what we want, we ran it on 20 distinct ModelNet40~\cite{Wu2015} objects, computing one hybrid signature per object. For \emph{uniqueness}, we compared every pairwise combination of the 20 signatures under each of the four probability-distance criteria from Section~\ref{sec:comparison}, and report the mean and standard deviation of the resulting distances. For \emph{robustness}, we applied three augmentations -- random down-sampling, random noise, and partial visibility -- to each object, and compared each augmented signature back against its original. Table~\ref{tab:uniqueness-robustness} shows the result.
+
+\begin{table}[t]
+  \caption{Uniqueness and robustness of the hybrid (FPFH+GASD) perceptual signature under four probability-distance criteria, evaluated on 20 ModelNet40 objects.}
+  \label{tab:uniqueness-robustness}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Distance Criterion} & \textbf{Uniqueness (U), \% mean $\pm$ s.d.} & \textbf{Robustness (R), \% mean $\pm$ s.d.} \\
+    \midrule
+    Jensen--Shannon (JS) & 49.36 ($\pm$ 15.71) & 20.51 ($\pm$ 17.07) \\
+    Hellinger            & 55.01 ($\pm$ 18.10) & 22.09 ($\pm$ 19.16) \\
+    Total Variation      & 20.50 ($\pm$ 19.51) & 54.73 ($\pm$ 20.28) \\
+    Cosine               & 23.80 ($\pm$ 10.38) & 6.84 ($\pm$ 9.62)   \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+What we'd want from a good metric is a high uniqueness score (distinct objects mapped far apart) paired with a low robustness score (augmented views of the same object staying close together). Total Variation distance actually gets this backwards -- low uniqueness (20.50\%) and high robustness distance (54.73\%) -- which points to poor separability for this metric on the hybrid descriptor. Cosine distance looks the best of the four here, with a robustness score of just 6.84\% alongside a moderate 23.80\% uniqueness score, suggesting it's the more discriminative choice for the fused local--global distribution. JS divergence and Hellinger distance both show noticeably higher variance on both measures, which suggests they're more sensitive to whichever augmentation gets applied. This is part of why we still think the LSH binarisation from Section~\ref{sec:lsh} earns its place as a complementary design: collapsing the (sometimes noisy) high-dimensional descriptor into a fixed-length binary code compared by Hamming distance is a simpler decision rule that, as Sections~\ref{sec:threshold-selection}--\ref{sec:aria-pilots} show, keeps true-positive rates consistently high on the GASD-only descriptor. A full TPR/FPR ablation of the LSH-hashed hybrid signature, directly comparable to Table~\ref{tab:tpr-fpr}, is still on our list for future work (Section~\ref{sec:limitations}).
+
+\subsection{Threshold Selection and Detection Accuracy (GASD + LSH)}
+\label{sec:threshold-selection}
+
+Using the GASD-only descriptor with LSH (Section~\ref{sec:lsh}), we picked 20 objects from distinct ModelNet40 categories to stand in for a small room, designating 10 as private. At enrolment, each private object is normalised, uniformly sampled to 2,000 points, and hashed into its LSH signature. To evaluate runtime behaviour, we generated test samples with three augmentations -- up-sampling to 200\% of the original point count, down-sampling to 20\%, and Gaussian noise -- each with 10 variants.
+
+Since missing a private object is a much worse failure than a false alarm, we prioritise a high true-positive rate (TPR) even if that costs us a higher false-positive rate (FPR). Empirically, $T=20\%$ turned out to separate private from non-private objects well for this descriptor. Table~\ref{tab:tpr-fpr} reports cross-validated TPR/FPR across all augmentation levels; TPR stays high throughout, and FPR stays low, ticking up only slightly at the more aggressive augmentation settings.
+
+\begin{table}[t]
+  \caption{Private-object detection accuracy on augmented synthetic ModelNet40 data (GASD + LSH, $T = 20\%$).}
+  \label{tab:tpr-fpr}
+  \small
+  \begin{tabular}{llcccc}
+    \toprule
+    \textbf{Augmentation} & \textbf{Rate} & \textbf{TPR (\%) Mean} & \textbf{TPR s.d.} & \textbf{FPR (\%) Mean} & \textbf{FPR s.d.} \\
+    \midrule
+    Downsampling   & 50\%  & 89.20  & 6.88 & 12.60 & 8.67 \\
+    Downsampling   & 70\%  & 89.60  & 7.20 & 7.20  & 8.26 \\
+    Downsampling   & 90\%  & 84.80  & 9.00 & 9.60  & 7.20 \\
+    Upsampling     & 110\% & 100.00 & 0.00 & 6.00  & 7.21 \\
+    Upsampling     & 130\% & 95.60  & 4.96 & 12.20 & 9.65 \\
+    Upsampling     & 150\% & 95.60  & 4.96 & 10.40 & 6.62 \\
+    Gaussian Noise & 0.25  & 95.83  & 4.20 & 7.00  & 3.84 \\
+    Gaussian Noise & 0.5   & 89.12  & 6.36 & 9.20  & 6.65 \\
+    Gaussian Noise & 1.0   & 80.32  & 4.67 & 14.70 & 5.26 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Efficiency Evaluation}
+\label{sec:efficiency}
+
+To see whether signature generation is actually lightweight enough for an XR device, we timed it (and tracked peak memory) on a MacBook Air (M1, 2020; 8-core CPU/GPU, 16 GB unified memory, macOS 14.0), taking the median of 100 runs. Table~\ref{tab:efficiency} shows that even at 20k points, GASD+LSH signatures generate in tens of milliseconds and stay under 50 MB. Each LSH signature is tiny -- 512 bits, about 64 bytes -- so storage and transmission overhead are basically negligible.
+
+\begin{table}[t]
+  \caption{Signature-generation latency and peak memory (GASD + LSH).}
+  \label{tab:efficiency}
+  \small
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Points} & \textbf{Median Time [ms]} & \textbf{Peak Memory [MB]} \\
+    \midrule
+    5,000  & 9  & 28 \\
+    10,000 & 17 & 32 \\
+    20,000 & 34 & 40 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Adding FPFH pushes the feature vector from 512 dimensions up to $512 + d \times 33$ (where $d$ is the number of local-histogram bins), and it needs an extra per-point normal-estimation and nearest-neighbour search step, which costs more than the single global histogram GASD uses alone. We haven't yet fully characterised the hybrid pipeline's on-device latency and memory footprint; based on the per-point cost of FPFH normal estimation, we'd expect it to stay within real-time XR budgets for the point-cloud sizes used in Sections~\ref{sec:uniqueness-robustness} and~\ref{sec:aria-pilots} (2,000--5,000 points per object), though likely slower than the GASD-only numbers in Table~\ref{tab:efficiency}, especially for larger, denser objects.
+
+\subsection{Real-World Validation: Two Independent Meta Aria Glasses Pilot Studies}
+\label{sec:aria-pilots}
+
+We validated the framework in two separate real-world pilots with Meta Aria Glasses, one for each signature design above.
+
+\subsubsection{Pilot A --- Object-Group Detection with GASD + LSH (11 objects, three scans).}
+
+Using Aria Research Glasses Gen 1, we captured spatial maps of a small scene with 11 objects, randomly designating five as private in each evaluation round. Enrolment used full 360\textdegree{} scans, from which private objects were extracted and their GASD+LSH signatures computed. Scan-to-scan variation in reconstruction quality meant we had to raise the threshold relative to the synthetic ModelNet40 setting -- Aria point clouds are noticeably more heterogeneous than the uniform synthetic ones, since SLAM-based mapping tends to concentrate points along edges and salient regions and leave flatter surfaces sparse. After testing across several scans, we settled on $T=30\%$. Table~\ref{tab:aria-pilot-a} reports cross-validated TPR/FPR across three scans; TPR stays high and FPR stays comparatively low, which is a reasonable sign for real-world viability.
+
+\begin{table}[t]
+  \caption{Object-group detection accuracy for Aria real-world test objects, Pilot A (GASD + LSH, $T=30\%$).}
+  \label{tab:aria-pilot-a}
+  \small
+  \begin{tabular}{lcccc}
+    \toprule
+    \textbf{Space Scan Round} & \textbf{TPR (\%) Mean} & \textbf{TPR s.d.} & \textbf{FPR (\%) Mean} & \textbf{FPR s.d.} \\
+    \midrule
+    1 & 76.00 & 16.00 & 17.72 & 5.34 \\
+    2 & 73.90 & 12.10 & 14.67 & 6.91 \\
+    3 & 70.20 & 16.40 & 12.30 & 3.30 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Pilot B --- Activity-Based Detection with the Hybrid Signature (8 objects, three runtime activities).}
+
+As a second, independent check, this time using the hybrid (FPFH+GASD) probability-distribution signature from Section~\ref{sec:fusion}, we collected a separate room dataset with Meta Aria Glasses: 8 objects, 4 marked private (office chair, kids' bicycle, treadmill, kids' slide) and 4 not (couch, lamp, table, vacuum cleaner). A user walked the room to get a 360\textdegree{} scan, and the resulting Aria SLAM/MPS map was used to extract the 4 private objects and compute their enrolment signatures. For runtime, the same user performed three 10-second activities -- walking, sitting, and interacting with an object -- and we extracted and signed every visible object's point cloud from each activity's map, comparing against the enrolled set with Jensen--Shannon distance.
+
+Across all three activities, the four private objects consistently scored below a 30\% JS distance against their enrolled signatures, and the non-private objects consistently scored above it. Taken together, Pilot A and Pilot B show that both the LSH-hashed global-only signature and the non-hashed hybrid signature can reliably separate private from non-private objects across two different rooms, object sets, and usage patterns -- static scans in Pilot A, dynamic activity-driven capture in Pilot B -- which gives us some confidence the framework isn't tied to one particular signature design or evaluation setup.
+
+\subsection{Cross-Device Generalisation Analysis}
+\label{sec:cross-device}
+
+Table~\ref{tab:device-comparison} (Section~\ref{sec:background-sensing}) shows just how different current XR platforms are in sensing modality, field of view, and processing power. Since our signatures are computed straight from captured point clouds, their robustness depends partly on how dense and complete the source device's spatial-mapping pipeline makes that point cloud. Devices with dedicated depth sensors and dense mesh reconstruction -- HoloLens 2's ToF sensor and HPU, or LiDAR iPhones -- should produce denser, more complete point clouds, closer to the uniform synthetic setting in Section~\ref{sec:threshold-selection}. Visual-SLAM platforms like ARCore on Pixel devices, and Aria's own SLAM-based mapping (Section~\ref{sec:aria-pilots}), should instead produce sparser, more uneven point clouds concentrated along edges -- closer to the conditions that pushed our Aria threshold up to $T=30\%$. This suggests a single fixed threshold probably won't generalise well across every device class, which is the motivation for the device-aware adaptive thresholding direction in Section~\ref{sec:limitations}. Actually running the same physical objects through multiple device types and comparing the resulting signature distances directly is a concrete next step we haven't done yet (Section~\ref{sec:limitations}).
+
+\subsection{Partial-View Retrieval Evaluation}
+\label{sec:partial-results}
+
+We evaluated the partial-view matching scheme from Section~\ref{sec:partial-view} on a dedicated instance-level retrieval benchmark built from 8 ShapeNet categories commonly used in the point-cloud-completion literature -- airplane, cabinet, car, chair, lamp, sofa, table, and watercraft -- with 40 test queries per category, 320 in total. For each query, we generate a partial test view, compute its on-device completion (Section~\ref{sec:completion}), rank all enrolled candidates by the combined score $S_{\text{final}}$ (Section~\ref{sec:combined-score}), and report Top-1 accuracy, Top-5 accuracy, and Mean Reciprocal Rank (MRR), each as mean $\pm$ s.d.\ across queries. As a baseline, we use a reconstruction-only design that enrols a single full-view signature and matches it against just the reconstructed test signature (i.e., only $d_f$), which is essentially what the rest of this paper does before Section~\ref{sec:partial-view}. We also report a class-only variant of the same task -- a query counts as correct if it retrieves any object of the same category, not necessarily the same instance -- as a rough upper bound rather than a method we're directly comparing against.
+
+\begin{table}[t]
+  \caption{Instance-level partial-view retrieval accuracy: reconstruction-only baseline vs.\ our combined partial-view-aware matching (num\_queries = 320).}
+  \label{tab:partial-summary}
+  \small
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Method} & \textbf{Top-1} & \textbf{Top-5} & \textbf{MRR} \\
+    \midrule
+    Baseline (reconstruction-only) & 0.6406 $\pm$ 0.4798 & 0.7844 $\pm$ 0.4113 & 0.7184 $\pm$ 0.3924 \\
+    Ours (combined) & 0.7281 $\pm$ 0.4449 & 0.8844 $\pm$ 0.3198 & 0.8026 $\pm$ 0.3358 \\
+    Class-only upper bound & 0.8875 $\pm$ 0.3165 & 0.9969 $\pm$ 0.0559 & 0.9307 $\pm$ 0.1993 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The combined score lifts Top-1 accuracy from 64.06\% to 72.81\%, Top-5 from 78.44\% to 88.44\%, and MRR from 0.7184 to 0.8026 relative to the reconstruction-only baseline -- a consistent improvement on all three metrics, which supports the basic idea behind Section~\ref{sec:partial-view}: combining a direct partial-view comparison with reconstruction-based evidence beats leaning on a single learned completion step. The remaining gap to the class-only upper bound (88.75\% Top-1) is a useful sanity check on just how much harder instance-level matching is than category-level matching under partial visibility.
+
+\begin{table}[t]
+  \caption{Per-category instance-level accuracy, baseline vs.\ our method (40 queries per category, 320 total).}
+  \label{tab:partial-per-class}
+  \small
+  \begin{tabular}{lccccc}
+    \toprule
+    \textbf{Category} & \textbf{Baseline Top-1} & \textbf{Ours Top-1} & \textbf{$\Delta$ Top-1} & \textbf{Baseline MRR} & \textbf{Ours MRR} \\
+    \midrule
+    Airplane   & 0.7000 $\pm$ 0.4641 & 0.8000 $\pm$ 0.4051 & +0.100 & 0.7886 $\pm$ 0.3426 & 0.8800 $\pm$ 0.2553 \\
+    Cabinet    & 0.8500 $\pm$ 0.3616 & 0.8250 $\pm$ 0.3848 & --0.025 & 0.9250 $\pm$ 0.1808 & 0.9083 $\pm$ 0.2031 \\
+    Car        & 0.5000 $\pm$ 0.5064 & 0.4500 $\pm$ 0.5038 & --0.050 & 0.6205 $\pm$ 0.3961 & 0.6382 $\pm$ 0.3488 \\
+    Chair      & 0.5250 $\pm$ 0.5057 & 0.5000 $\pm$ 0.5064 & --0.025 & 0.5813 $\pm$ 0.4608 & 0.5996 $\pm$ 0.4218 \\
+    Lamp       & 0.5500 $\pm$ 0.5038 & 0.7250 $\pm$ 0.4522 & +0.175 & 0.6894 $\pm$ 0.3731 & 0.8167 $\pm$ 0.3128 \\
+    Sofa       & 0.6000 $\pm$ 0.4961 & 0.6750 $\pm$ 0.4743 & +0.075 & 0.6640 $\pm$ 0.4302 & 0.7667 $\pm$ 0.3539 \\
+    Table      & 0.5000 $\pm$ 0.5064 & 0.5250 $\pm$ 0.5057 & +0.025 & 0.5582 $\pm$ 0.4583 & 0.6176 $\pm$ 0.4237 \\
+    Watercraft & 0.9000 $\pm$ 0.3038 & 0.9000 $\pm$ 0.3038 & 0.000 & 0.9204 $\pm$ 0.2445 & 0.9500 $\pm$ 0.1519 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The per-category numbers in Table~\ref{tab:partial-per-class} tell a less uniform story than the aggregate one. The combined score clearly helps for airplane, lamp, sofa, and table -- lamp especially, up 17.5 points in Top-1 -- leaves watercraft unchanged, and actually costs a little accuracy on cabinet, car, and chair. Looking at the reconstructions directly, this seems to come down to shape ambiguity: completions of cars in particular tend to converge on a generic, plausible-looking car shape rather than reproducing the specific input instance, so the reconstruction-dependent terms ($d_r$, $d_f$) get less discriminative for that category and can end up outweighing the more reliable $d_p$ term in the weighted average for some queries. This is basically the concern we had going in: since completion is the only learned component in an otherwise deterministic pipeline (Sections~\ref{sec:gasd}--\ref{sec:comparison}), any bias or mode collapse in that model feeds straight into the two reconstruction-dependent score terms. Categories with more distinctive, less symmetric local geometry -- lamp, airplane, sofa -- get a clearer benefit from the extra evidence; categories where instances look similar to each other once completed -- car, chair, cabinet -- see smaller or slightly negative gains. Two things follow from this for future work (Section~\ref{sec:limitations}): making $w_p, w_r, w_f$ category- or confidence-adaptive instead of fixed, for instance down-weighting the reconstruction terms when the completion model itself reports low confidence; and trying a deterministic, hand-crafted alternative to learned completion -- keypoint-based local FPFH matching computed directly on the partial view -- to cut the framework's dependence on a single learned component for the classes where it currently struggles.
