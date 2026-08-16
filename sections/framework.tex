@@ -1,37 +1,44 @@
 \section{Privacy-Preserving 3D Spatial Data Sharing Framework}
 \label{sec:framework}
 
-% Problem scenario: office space with a safe, owner vs. guest device sharing.
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\linewidth]{images/office_space_scenario5.pdf}
-  \caption{Problem scenario: an owner excludes a private object (a safe) from spatial maps shared with a guest device's applications.}
-  \Description{A diagram showing an office space containing a safe. A raw spatial map is captured, and two versions are shared: one with the owner's own applications showing the safe, and one with a guest's applications where the safe has been excluded.}
-  \label{fig:problem-scenario}
-\end{figure}
 
 Our framework is meant to run as an on-device process, sitting low enough in the system stack that spatial data is filtered before it ever reaches a third-party application through the device's normal APIs. It works in two phases: \emph{Enrolment}, where the owner of a space registers perceptual signatures for the objects they want protected, and \emph{Runtime}, where guest devices re-identify those objects and apply the appropriate privacy measure.
 
-\begin{figure*}[t]
-    \centering
-    \begin{subfigure}[b]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{images/Enrolment1.pdf}
-        \caption{Enrolment}
-        \label{fig:enrolment-diagram}
-    \end{subfigure}
-    \hfill
-    \begin{subfigure}[b]{0.48\linewidth}
-        \centering
-        \includegraphics[width=\linewidth]{images/Runtime2.pdf}
-        \caption{Runtime}
-        \label{fig:runtime-diagram}
-    \end{subfigure}
-    \vspace{-2ex}
-    \caption{Proposed Privacy-Preserving Framework}
-    \Description{Two diagrams side by side. The left diagram shows the enrolment phase: an owner captures a spatial map, selects private objects, generates perceptual signatures for them, and shares the signatures to a signature store. The right diagram shows the runtime phase: a guest device captures a spatial map, generates perceptual signatures for detected objects, compares them against the stored signatures, and applies privacy preservation to any objects identified as private before sharing data with an XR application.}
-    \label{fig:privacy_preserve_framework}
-\end{figure*}
+% \begin{figure*}[t]
+%     \centering
+%     \begin{subfigure}[b]{0.48\linewidth}
+%         \centering
+%         \includegraphics[width=\linewidth]{images/Enrolment1.pdf}
+%         \caption{Enrolment}
+%         \label{fig:enrolment-diagram}
+%     \end{subfigure}
+%     \hfill
+%     \begin{subfigure}[b]{0.48\linewidth}
+%         \centering
+%         \includegraphics[width=\linewidth]{images/Runtime2.pdf}
+%         \caption{Runtime}
+%         \label{fig:runtime-diagram}
+%     \end{subfigure}
+%     \vspace{-2ex}
+%     \caption{Proposed Privacy-Preserving Framework}
+%     \Description{Two diagrams side by side. The left diagram shows the enrolment phase: an owner captures a spatial map, selects private objects, generates perceptual signatures for them, and shares the signatures to a signature store. The right diagram shows the runtime phase: a guest device captures a spatial map, generates perceptual signatures for detected objects, compares them against the stored signatures, and applies privacy preservation to any objects identified as private before sharing data with an XR application.}
+%     \label{fig:privacy_preserve_framework}
+% \end{figure*}
+
+% \begin{figure}[t]
+%   \centering
+%   \includegraphics[width=\linewidth]{images/xr_privacy_enrollment_runtime_300dpi.pdf}
+%   \caption{Proposed Privacy-Preserving Framework}
+%   \label{fig:problem-scenario}
+% \end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{images/vr_privacy_protection_workflow_infographic_600dpi (1).pdf}
+  \caption{Proposed Privacy-Preserving Framework}
+  \label{fig:problem-scenario}
+\end{figure}
+
 
 \subsection{Enrolment}
 \label{sec:enrolment}
