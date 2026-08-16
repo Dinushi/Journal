@@ -1,6 +1,53 @@
 \section{Experiments and Results}
 \label{sec:experiments}
 
+The workshop paper reported an evaluation of the GASD+LSH signature on synthetic ModelNet40 data (Section~\ref{sec:threshold-selection}) and a single real-world pilot with Meta Aria Glasses (Pilot A, Section~\ref{sec:aria-pilots}). This section extends that published evaluation with five additions. Two design-justification studies for the GASD descriptor and the LSH hyperplane count, previously unpublished, are reported first (Sections~\ref{sec:descriptor-selection} and~\ref{sec:lsh-design}). These are followed by a uniqueness and robustness ablation of the hybrid FPFH+GASD descriptor introduced in Section~\ref{sec:fusion} (Section~\ref{sec:uniqueness-robustness}), a second independent real-world pilot using the hybrid signature (Pilot B, Section~\ref{sec:aria-pilots}), a cross-device generalisation analysis (Section~\ref{sec:cross-device}), and a full instance-level retrieval benchmark for the partial-view-aware matching scheme from Section~\ref{sec:partial-view} (Section~\ref{sec:partial-results}), which supersedes the proof-of-concept partial-view result reported in an earlier unpublished draft of this work.
+
+\subsection{Global Descriptor Selection}
+\label{sec:descriptor-selection}
+
+The global descriptor used throughout this framework, GASD (Section~\ref{sec:gasd}), was selected from a set of candidate descriptors through an empirical comparison that has not previously appeared in published form. This subsection reports that comparison.
+
+We curated a subset of 10 ModelNet40~\cite{Wu2015} objects: chair, bed, lamp, bench, bathtub, bowl, flowerpot, guitar, desk, and laptop. Each object's baseline mesh was uniformly sampled to 5,000 points, and 30 augmented variants were generated per object: 10 upsampled to 200\% of the original point count, 10 downsampled to 20\%, and 10 with added Gaussian noise. Five candidate global descriptors were evaluated: GASD~\cite{Lima2016}, Ensemble of Shape Functions (ESF)~\cite{Wohlkinger2011}, Viewpoint Feature Histogram (VFH)~\cite{Rusu2010vfh}, Clustered Viewpoint Feature Histogram (CVFH)~\cite{Aldoma2011}, and Global Radius-based Surface Descriptor (GRSD)~\cite{Marton2010}. Each descriptor was normalised to unit length, and pairwise distances were computed with cosine similarity.
+
+Two properties were assessed for each descriptor: whether augmented variants of the same object remain close to the original (a low intra-class distance), and whether different object classes remain well separated (a high inter-class distance). A 2D t-SNE projection of each descriptor space showed GASD clustering object instances tightly by class across all three augmentation types, with a silhouette score of 0.77. ESF performed reasonably well, with a silhouette score of 0.39. VFH, CVFH, and GRSD showed substantial class overlap, with silhouette scores of $-0.15$, $-0.11$, and $-0.10$ respectively.
+
+\begin{table}[t]
+  \caption{Class separability of candidate global descriptors on the descriptor-selection dataset (10 ModelNet40 objects, 30 augmented variants each).}
+  \label{tab:descriptor-selection}
+  \small
+  \begin{tabular}{lc}
+    \toprule
+    \textbf{Descriptor} & \textbf{Silhouette Score} \\
+    \midrule
+    GASD~\cite{Lima2016}          & 0.77 \\
+    ESF~\cite{Wohlkinger2011}     & 0.39 \\
+    VFH~\cite{Rusu2010vfh}        & $-0.15$ \\
+    CVFH~\cite{Aldoma2011}        & $-0.11$ \\
+    GRSD~\cite{Marton2010}        & $-0.10$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The pairwise cosine-distance distributions confirm this ordering. For GASD, the mean inter-class cosine distance is approximately 0.55 and the mean intra-class distance is approximately 0.12, with only slight overlap between the two distributions in the 0.18--0.3 range. ESF shows a similar but less pronounced separation. VFH, CVFH, and GRSD show considerable overlap between their intra-class and inter-class distributions, indicating weaker robustness to the applied augmentations. On the basis of this comparison, GASD is used as the global descriptor throughout the remainder of this evaluation and in the hybrid FPFH+GASD descriptor introduced in Section~\ref{sec:fusion}.
+
+\textcolor{orange}{[Figure placeholder: t-SNE projections and intra-/inter-class violin plots for all five descriptors. Source figures exist as raster page captures from the PoPETs draft; regenerate as vector plots from the underlying descriptor data before camera-ready.]}
+
+\subsection{LSH Signature Design Validation}
+\label{sec:lsh-design}
+
+A second design question, also not previously reported, is how many hyperplanes $m$ the LSH scheme (Section~\ref{sec:lsh}) requires to preserve the similarity structure of the underlying GASD descriptor, and how that choice trades off against signature length.
+
+Following Leskovec et al.~\cite{Leskovec2014}, the similarity between two LSH signatures can be estimated from their Hamming distance as $\cos\left(\pi\left(1 - \frac{k}{m}\right)\right)$, where $m$ is the number of hyperplanes and $k$ is the number of matching bits. For each pair of objects in the descriptor-selection dataset (Section~\ref{sec:descriptor-selection}), we compared this LSH-based similarity estimate against the true cosine similarity of the underlying GASD descriptors, for $m \in \{256, 512, 1024, 2048\}$. The two measures show a strong positive correlation at every value of $m$ tested, and the correlation strengthens as $m$ increases: the Pearson correlation coefficient rises from $r = 0.9328$ at $m = 256$ to $r = 0.9913$ at $m = 2048$.
+
+We then examined the intra-class and inter-class Hamming-distance distributions of the LSH signatures directly. Intra-class distances, an object compared against its own augmented variants, stay low, centred between 1\% and 10\% across all three augmentation types. Inter-class distances stay substantially higher, centred between 30\% and 50\%. Using a fixed decision threshold of 25\%, we measured intra-class and inter-class detection accuracy across $m \in \{16, 32, 64, 128, 256, 512\}$. Accuracy is stable for all $m \geq 256$, with no meaningful improvement from increasing $m$ beyond that point. We therefore fix $m = 256$ hyperplanes as an efficient trade-off between matching accuracy and signature length for this design study.
+
+\textcolor{red}{\textbf{[TODO: this design study selects $m=256$, but the GASD+LSH signatures evaluated in Sections~\ref{sec:threshold-selection}--\ref{sec:aria-pilots} use $m=512$ (512-bit signatures, Section~\ref{sec:efficiency}). Confirm whether $m=512$ was chosen for headroom beyond this study or predates it, and either reconcile the two or note the discrepancy explicitly.]}}
+
+Unlike standard LSH-based approximate nearest-neighbour search, which typically maintains $L$ independent hash tables built from different hyperplane sets to increase recall, this framework fixes a single set of $m$ hyperplanes and reuses it across all objects and at runtime. This design keeps signature generation deterministic and directly comparable across devices and sessions, at the cost of the recall benefits that multiple hash tables would otherwise provide.
+
+\textcolor{orange}{[Figure placeholder: scatter plots of LSH-estimated vs.\ true GASD cosine similarity across $m$, and the intra-/inter-class Hamming-distance violin plots. Same source-image caveat as above.]}
+
 \subsection{Signature Uniqueness and Robustness (Hybrid Descriptor Ablation)}
 \label{sec:uniqueness-robustness}
 
